@@ -1,0 +1,62 @@
+{
+  "info": {
+    "name": "Backend Portfolio API",
+    "description": "Сервис обратной связи с AI-анализом. Меняйте {{base_url}} на адрес деплоя.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "base_url", "value": "http://127.0.0.1:8000" }
+  ],
+  "item": [
+    {
+      "name": "POST /api/contact — обращение (жалоба)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{base_url}}/api/contact", "host": ["{{base_url}}"], "path": ["api", "contact"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Иван Петров\",\n  \"phone\": \"+79161234567\",\n  \"email\": \"ivan@example.com\",\n  \"comment\": \"Я крайне недоволен качеством услуги, третий день не могу дозвониться в поддержку!\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST /api/contact — обращение (бизнес)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{base_url}}/api/contact", "host": ["{{base_url}}"], "path": ["api", "contact"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"Мария Соколова\",\n  \"phone\": \"+79261112233\",\n  \"email\": \"maria@example.com\",\n  \"comment\": \"Здравствуйте! Хотим предложить сотрудничество по разработке сервиса.\"\n}"
+        }
+      }
+    },
+    {
+      "name": "POST /api/contact — ошибка валидации (422)",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }],
+        "url": { "raw": "{{base_url}}/api/contact", "host": ["{{base_url}}"], "path": ["api", "contact"] },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"name\": \"\",\n  \"email\": \"not-an-email\",\n  \"comment\": \"\"\n}"
+        }
+      }
+    },
+    {
+      "name": "GET /api/health",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/health", "host": ["{{base_url}}"], "path": ["api", "health"] }
+      }
+    },
+    {
+      "name": "GET /api/metrics",
+      "request": {
+        "method": "GET",
+        "url": { "raw": "{{base_url}}/api/metrics", "host": ["{{base_url}}"], "path": ["api", "metrics"] }
+      }
+    }
+  ]
+}

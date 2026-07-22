@@ -1,0 +1,24 @@
+# secrets — НИКОГДА не коммитить
+.env
+api key open router.txt
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# runtime data & logs
+logs/*
+!logs/.gitkeep
+data/*
+!data/.gitkeep
+*.db
+
+# frontend source drop from Claude Design (готовый файл лежит в static/)
+Фронтенд страница с формой/
+
+# tool artifacts
+.impeccable/
+.claude/

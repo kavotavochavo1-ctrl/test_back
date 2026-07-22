@@ -1,0 +1,35 @@
+# Деплой на Render (один web-сервис отдаёт и API, и статичный фронт).
+# Секреты (sync: false) задаются в дашборде Render, не в репозитории.
+services:
+  - type: web
+    name: backend-portfolio-api
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn app.main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.12.0"
+      - key: CORS_ORIGINS
+        value: "*"
+      - key: AI_MODEL
+        value: deepseek/deepseek-v4-flash
+      - key: OPENROUTER_API_KEY
+        sync: false
+      - key: RATE_LIMIT_MAX
+        value: "5"
+      - key: RATE_LIMIT_WINDOW
+        value: "60"
+      # SMTP — опционально; без него сервис работает, email_sent=false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USER
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: OWNER_EMAIL
+        sync: false

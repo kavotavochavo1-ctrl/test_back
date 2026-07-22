@@ -1,0 +1,893 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Backend Portfolio — сервис обратной связи с AI-анализом</title>
+<style>
+  :root {
+    --bg:        oklch(0.17 0.012 260);
+    --bg-2:      oklch(0.21 0.014 260);
+    --panel:     oklch(0.235 0.015 260);
+    --panel-2:   oklch(0.27 0.016 260);
+    --line:      oklch(0.33 0.018 260);
+    --line-soft: oklch(0.3 0.016 260);
+    --fg:        oklch(0.96 0.006 260);
+    --fg-dim:    oklch(0.78 0.012 260);
+    --fg-faint:  oklch(0.62 0.014 260);
+    --accent:    oklch(0.74 0.13 195);
+    --accent-dim:oklch(0.5 0.09 195);
+    --accent-fg: oklch(0.18 0.02 220);
+
+    --green:  oklch(0.78 0.15 150);
+    --red:    oklch(0.68 0.19 25);
+    --amber:  oklch(0.82 0.15 85);
+    --blue:   oklch(0.72 0.13 250);
+    --gray:   oklch(0.62 0.014 260);
+
+    --radius: 14px;
+    --radius-sm: 10px;
+    --shadow: 0 1px 2px oklch(0 0 0 / 0.3), 0 8px 30px oklch(0 0 0 / 0.28);
+    --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  }
+
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: var(--bg);
+    color: var(--fg);
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+    background-image:
+      radial-gradient(120% 80% at 100% -10%, oklch(0.74 0.13 195 / 0.08), transparent 55%),
+      radial-gradient(100% 70% at -10% 0%, oklch(0.6 0.12 280 / 0.06), transparent 50%);
+    background-attachment: fixed;
+  }
+  a { color: var(--accent); text-decoration: none; }
+  a:hover { color: oklch(0.82 0.1 195); }
+
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* ---------- Header ---------- */
+  header.hero { padding: 48px 0 28px; }
+  .eyebrow {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 12.5px; letter-spacing: 0.08em; text-transform: uppercase;
+    color: var(--fg-faint); font-weight: 600;
+    padding: 5px 11px; border: 1px solid var(--line-soft);
+    border-radius: 999px; background: oklch(0.23 0.015 260 / 0.6);
+  }
+  h1 {
+    font-size: clamp(28px, 4.6vw, 44px);
+    line-height: 1.1; margin: 18px 0 12px; font-weight: 700;
+    letter-spacing: -0.02em; max-width: 20ch;
+  }
+  h1 .accent { color: var(--accent); }
+  .hero p.sub {
+    font-size: clamp(15px, 2.2vw, 18px);
+    color: var(--fg-dim); max-width: 60ch; margin: 0;
+  }
+  .status {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-size: 13px; color: var(--fg-dim); font-weight: 500;
+    margin-top: 20px; padding: 7px 13px; border-radius: 999px;
+    border: 1px solid var(--line-soft); background: oklch(0.22 0.014 260 / 0.7);
+  }
+  .dot {
+    width: 8px; height: 8px; border-radius: 50%;
+    background: var(--gray); box-shadow: 0 0 0 0 transparent;
+  }
+  .status.up   .dot { background: var(--green); box-shadow: 0 0 0 4px oklch(0.78 0.15 150 / 0.18); }
+  .status.down .dot { background: var(--red);   box-shadow: 0 0 0 4px oklch(0.68 0.19 25 / 0.18); }
+  .status .muted { color: var(--fg-faint); }
+
+  /* ---------- Layout ---------- */
+  .grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+    gap: 22px; align-items: start; padding-bottom: 8px;
+  }
+  @media (max-width: 860px) { .grid { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--line-soft);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+  }
+  .card .pad { padding: 22px; }
+  @media (max-width: 480px) { .card .pad { padding: 17px; } }
+
+  .card-title {
+    display: flex; align-items: center; gap: 9px;
+    font-size: 13px; font-weight: 600; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--fg-faint); margin: 0 0 16px;
+  }
+  .card-title .ico { font-size: 15px; }
+
+  /* ---------- Example buttons ---------- */
+  .examples { display: flex; flex-wrap: wrap; gap: 9px; }
+  .ex-btn {
+    display: inline-flex; align-items: center; gap: 7px;
+    font-family: var(--font); font-size: 13.5px; font-weight: 500;
+    color: var(--fg-dim); cursor: pointer;
+    background: var(--panel-2); border: 1px solid var(--line);
+    padding: 8px 13px; border-radius: 999px;
+    transition: border-color .15s, color .15s, transform .05s, background .15s;
+  }
+  .ex-btn:hover { border-color: var(--accent-dim); color: var(--fg); background: oklch(0.3 0.02 220); }
+  .ex-btn:active { transform: translateY(1px); }
+  .ex-btn .em { font-size: 15px; }
+  .hint { font-size: 12.5px; color: var(--fg-faint); margin: 14px 0 0; }
+
+  /* ---------- Form ---------- */
+  .field { margin-bottom: 15px; }
+  .field:last-of-type { margin-bottom: 0; }
+  .field label {
+    display: block; font-size: 13px; font-weight: 500;
+    color: var(--fg-dim); margin-bottom: 6px;
+  }
+  .field label .req { color: var(--accent); }
+  .field input, .field textarea {
+    width: 100%; font-family: var(--font); font-size: 15px;
+    color: var(--fg); background: var(--bg-2);
+    border: 1px solid var(--line); border-radius: var(--radius-sm);
+    padding: 11px 13px; transition: border-color .15s, box-shadow .15s;
+  }
+  .field textarea { resize: vertical; min-height: 96px; line-height: 1.55; }
+  .field input::placeholder, .field textarea::placeholder { color: var(--fg-faint); }
+  .field input:focus, .field textarea:focus {
+    outline: none; border-color: var(--accent);
+    box-shadow: 0 0 0 3px oklch(0.74 0.13 195 / 0.16);
+  }
+  .field.invalid input, .field.invalid textarea { border-color: var(--red); }
+  .field-err {
+    display: none; font-size: 12.5px; color: var(--red); margin-top: 6px;
+  }
+  .field.invalid .field-err { display: block; }
+
+  .row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+  @media (max-width: 480px) { .row-2 { grid-template-columns: 1fr; gap: 15px; } }
+
+  .submit {
+    width: 100%; margin-top: 20px;
+    font-family: var(--font); font-size: 15px; font-weight: 600;
+    color: var(--accent-fg); background: var(--accent);
+    border: none; border-radius: var(--radius-sm);
+    padding: 13px 18px; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 9px;
+    transition: filter .15s, transform .05s;
+  }
+  .submit:hover { filter: brightness(1.06); }
+  .submit:active { transform: translateY(1px); }
+  .submit:disabled { cursor: default; filter: saturate(0.5) brightness(0.85); }
+  .spinner {
+    width: 15px; height: 15px; border-radius: 50%;
+    border: 2px solid oklch(0.18 0.02 220 / 0.35);
+    border-top-color: var(--accent-fg);
+    animation: spin .7s linear infinite; display: none;
+  }
+  .submit.loading .spinner { display: inline-block; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  .form-note {
+    display: none; align-items: center; gap: 9px;
+    margin-top: 13px; padding: 11px 13px; border-radius: var(--radius-sm);
+    font-size: 13.5px; line-height: 1.45;
+  }
+  .form-note.show { display: flex; }
+  .form-note.wait  { background: oklch(0.82 0.15 85 / 0.12);  border: 1px solid oklch(0.82 0.15 85 / 0.35);  color: var(--amber); }
+  .form-note.error { background: oklch(0.68 0.19 25 / 0.12);  border: 1px solid oklch(0.68 0.19 25 / 0.35);  color: oklch(0.82 0.14 25); }
+  .form-note .mini-spin {
+    width: 14px; height: 14px; border-radius: 50%; flex-shrink: 0;
+    border: 2px solid oklch(0.82 0.15 85 / 0.3); border-top-color: var(--amber);
+    animation: spin .7s linear infinite;
+  }
+
+  /* ---------- AI result ---------- */
+  .result-empty {
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; padding: 40px 24px; color: var(--fg-faint);
+    border: 1px dashed var(--line); border-radius: var(--radius-sm);
+    background: repeating-linear-gradient(-45deg, oklch(0.2 0.013 260 / 0.4) 0 10px, transparent 10px 20px);
+  }
+  .result-empty .big { font-size: 30px; margin-bottom: 12px; opacity: 0.8; }
+  .result-empty p { margin: 0; font-size: 14px; max-width: 32ch; }
+
+  .result { display: none; }
+  .result.show { display: block; animation: rise .35s ease; }
+  @keyframes rise { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+  .fallback-banner {
+    display: none; align-items: flex-start; gap: 10px;
+    padding: 11px 13px; border-radius: var(--radius-sm); margin-bottom: 16px;
+    background: oklch(0.82 0.15 85 / 0.12); border: 1px solid oklch(0.82 0.15 85 / 0.35);
+    color: var(--amber); font-size: 13px; line-height: 1.45;
+  }
+  .fallback-banner.show { display: flex; }
+
+  .analysis { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  @media (max-width: 480px) { .analysis { grid-template-columns: 1fr; } }
+  .metric-box {
+    background: var(--bg-2); border: 1px solid var(--line-soft);
+    border-radius: var(--radius-sm); padding: 14px;
+  }
+  .metric-box .k {
+    font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--fg-faint); font-weight: 600; margin-bottom: 9px;
+  }
+  .sentiment-v { display: flex; align-items: center; gap: 10px; font-size: 17px; font-weight: 600; }
+  .sentiment-v .em { font-size: 24px; }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13.5px; font-weight: 600; padding: 5px 12px; border-radius: 999px;
+    border: 1px solid transparent;
+  }
+  .badge.cat  { background: oklch(0.72 0.13 195 / 0.14); color: var(--accent); border-color: oklch(0.74 0.13 195 / 0.3); }
+  .badge.prio-low    { background: oklch(0.62 0.014 260 / 0.2); color: var(--fg-dim); border-color: var(--line); }
+  .badge.prio-normal { background: oklch(0.72 0.13 250 / 0.15); color: var(--blue); border-color: oklch(0.72 0.13 250 / 0.35); }
+  .badge.prio-high   { background: oklch(0.68 0.19 25 / 0.15); color: oklch(0.82 0.14 25); border-color: oklch(0.68 0.19 25 / 0.4); }
+
+  .reply-box {
+    margin-top: 12px; background: var(--bg-2);
+    border: 1px solid var(--line-soft); border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm); padding: 15px 16px;
+  }
+  .reply-box .k {
+    font-size: 11.5px; letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--fg-faint); font-weight: 600; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 7px;
+  }
+  .reply-box .reply-text { font-size: 14.5px; color: var(--fg); line-height: 1.55; }
+  .result-meta {
+    display: flex; flex-wrap: wrap; gap: 14px; margin-top: 14px;
+    font-size: 12.5px; color: var(--fg-faint);
+  }
+  .result-meta span { display: inline-flex; align-items: center; gap: 6px; }
+  .result-meta .ok  { color: var(--green); }
+  .result-meta .no  { color: var(--fg-faint); }
+
+  /* ---------- Metrics ---------- */
+  section.metrics { padding: 34px 0 60px; }
+  .section-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; margin-bottom: 18px; flex-wrap: wrap; }
+  .section-head h2 { font-size: 21px; font-weight: 700; letter-spacing: -0.01em; margin: 0; }
+  .section-head .updated { font-size: 12.5px; color: var(--fg-faint); }
+
+  .stat-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin-bottom: 18px; }
+  @media (max-width: 720px) { .stat-row { grid-template-columns: repeat(2, 1fr); } }
+  .stat {
+    background: var(--panel); border: 1px solid var(--line-soft);
+    border-radius: var(--radius); padding: 18px 18px 16px;
+  }
+  .stat .num { font-size: 32px; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
+  .stat .lbl { font-size: 12.5px; color: var(--fg-faint); margin-top: 8px; }
+  .stat.accent .num { color: var(--accent); }
+  .stat.warn .num { color: var(--amber); }
+
+  .bars-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+  @media (max-width: 860px) { .bars-grid { grid-template-columns: 1fr; } }
+  .bar-row { display: grid; grid-template-columns: 92px 1fr 34px; align-items: center; gap: 10px; margin-bottom: 9px; font-size: 13px; }
+  .bar-row:last-child { margin-bottom: 0; }
+  .bar-row .bl { color: var(--fg-dim); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar-row .bv { color: var(--fg-dim); text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-track { height: 8px; background: var(--bg-2); border-radius: 999px; overflow: hidden; }
+  .bar-fill { height: 100%; border-radius: 999px; width: 0; transition: width .6s ease; background: var(--accent); }
+  .bar-fill.positive { background: var(--green); }
+  .bar-fill.negative { background: var(--red); }
+  .bar-fill.neutral  { background: var(--gray); }
+  .bar-fill.low    { background: var(--gray); }
+  .bar-fill.normal { background: var(--blue); }
+  .bar-fill.high   { background: var(--red); }
+
+  .table-wrap { overflow-x: auto; }
+  table.subs { width: 100%; border-collapse: collapse; font-size: 13.5px; min-width: 520px; }
+  table.subs th {
+    text-align: left; font-size: 11.5px; letter-spacing: 0.05em; text-transform: uppercase;
+    color: var(--fg-faint); font-weight: 600; padding: 0 12px 10px; border-bottom: 1px solid var(--line-soft);
+  }
+  table.subs td { padding: 12px; border-bottom: 1px solid var(--line-soft); color: var(--fg-dim); vertical-align: top; }
+  table.subs tr:last-child td { border-bottom: none; }
+  table.subs td.name { color: var(--fg); font-weight: 500; white-space: nowrap; }
+  table.subs td.date { color: var(--fg-faint); white-space: nowrap; font-variant-numeric: tabular-nums; }
+  table.subs td.prev { color: var(--fg-dim); max-width: 280px; }
+  .sent-pill { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+
+  /* На телефоне таблица -> карточки (без горизонтального скролла) */
+  @media (max-width: 560px) {
+    .table-wrap { overflow-x: visible; }
+    table.subs { min-width: 0; display: block; }
+    table.subs thead { display: none; }
+    table.subs tbody { display: block; }
+    table.subs tr {
+      display: block; padding: 12px 14px; margin-bottom: 10px;
+      border: 1px solid var(--line-soft); border-radius: var(--radius-sm);
+      background: var(--bg-2);
+    }
+    table.subs tr:last-child { margin-bottom: 0; }
+    table.subs td {
+      display: flex; justify-content: space-between; align-items: center; gap: 12px;
+      padding: 5px 0; border: none; max-width: none; white-space: normal;
+    }
+    table.subs td::before {
+      content: attr(data-label); flex: 0 0 auto;
+      font-size: 11.5px; letter-spacing: 0.04em; text-transform: uppercase;
+      color: var(--fg-faint); font-weight: 600;
+    }
+    table.subs td.prev { flex-direction: column; align-items: flex-start; gap: 5px; }
+    table.subs td.prev::before { margin-bottom: 0; }
+    table.subs td.empty { justify-content: center; }
+    table.subs td.empty::before { content: ""; }
+  }
+
+  .demo-tag {
+    display: none; align-items: center; gap: 6px;
+    font-size: 12px; color: var(--amber); font-weight: 500;
+  }
+  .demo-tag.show { display: inline-flex; }
+
+  footer { border-top: 1px solid var(--line-soft); padding: 24px 0 40px; }
+  footer .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; font-size: 12.5px; color: var(--fg-faint); }
+  code.inline { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--fg-dim); background: var(--bg-2); padding: 2px 6px; border-radius: 5px; border: 1px solid var(--line-soft); }
+</style>
+</head>
+<body>
+
+<header class="hero">
+  <div class="wrap">
+    <span class="eyebrow">Backend Portfolio · REST API</span>
+    <h1>Сервис обратной связи с <span class="accent">AI-анализом</span> обращений</h1>
+    <p class="sub">Полный цикл в действии: форма → валидация → анализ тональности, категории и приоритета через LLM → авто-ответ → метрики. Нажмите пример, отправьте форму — и увидите разбор за пару секунд.</p>
+    <div class="status" id="status">
+      <span class="dot"></span>
+      <span id="statusText">Проверка статуса сервиса…</span>
+      <span class="muted" id="statusMeta"></span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <div class="grid">
+
+    <!-- LEFT: examples + form -->
+    <div style="display:flex; flex-direction:column; gap:22px;">
+      <div class="card">
+        <div class="pad">
+          <p class="card-title"><span class="ico">⚡</span> Быстрые сценарии</p>
+          <div class="examples" id="examples"></div>
+          <p class="hint">Клик подставит готовый текст, имя, телефон и email — форму можно сразу отправить.</p>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="pad">
+          <p class="card-title"><span class="ico">✉️</span> Форма обращения</p>
+          <form id="form" novalidate>
+            <div class="row-2">
+              <div class="field" data-field="name">
+                <label for="name">Имя <span class="req">*</span></label>
+                <input type="text" id="name" name="name" placeholder="Иван Петров" autocomplete="name" />
+                <div class="field-err" id="err-name"></div>
+              </div>
+              <div class="field" data-field="phone">
+                <label for="phone">Телефон</label>
+                <input type="tel" id="phone" name="phone" placeholder="+7 916 123-45-67" autocomplete="tel" />
+                <div class="field-err" id="err-phone"></div>
+              </div>
+            </div>
+            <div class="field" data-field="email">
+              <label for="email">Email <span class="req">*</span></label>
+              <input type="email" id="email" name="email" placeholder="ivan@example.com" autocomplete="email" />
+              <div class="field-err" id="err-email"></div>
+            </div>
+            <div class="field" data-field="comment">
+              <label for="comment">Комментарий <span class="req">*</span></label>
+              <textarea id="comment" name="comment" placeholder="Опишите ваше обращение…"></textarea>
+              <div class="field-err" id="err-comment"></div>
+            </div>
+            <button type="submit" class="submit" id="submitBtn">
+              <span class="spinner"></span>
+              <span id="submitText">Отправить обращение</span>
+            </button>
+            <div class="form-note wait" id="waitNote">
+              <span class="mini-spin"></span>
+              <span>Сервер просыпается, это может занять до минуты…</span>
+            </div>
+            <div class="form-note error" id="errNote">
+              <span>⚠</span><span id="errNoteText"></span>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: AI result -->
+    <div class="card">
+      <div class="pad">
+        <p class="card-title"><span class="ico">🤖</span> Результат AI-анализа</p>
+
+        <div class="result-empty" id="resultEmpty">
+          <div class="big">🧠</div>
+          <p>Отправьте форму — здесь появится тональность, категория, приоритет и авто-ответ, сгенерированные бэкендом.</p>
+        </div>
+
+        <div class="result" id="result">
+          <div class="fallback-banner" id="fallbackBanner">
+            <span>⚠</span>
+            <span>AI временно недоступен — показан автоматический fallback-ответ.</span>
+          </div>
+
+          <div class="analysis">
+            <div class="metric-box">
+              <div class="k">Тональность</div>
+              <div class="sentiment-v" id="sentimentBox">
+                <span class="em" id="sentimentEm">🙂</span>
+                <span id="sentimentLabel">—</span>
+              </div>
+            </div>
+            <div class="metric-box">
+              <div class="k">Приоритет</div>
+              <span class="badge prio-normal" id="priorityBadge">normal</span>
+            </div>
+            <div class="metric-box" style="grid-column:1 / -1;">
+              <div class="k">Категория</div>
+              <span class="badge cat" id="categoryBadge">—</span>
+            </div>
+          </div>
+
+          <div class="reply-box">
+            <div class="k"><span>💬</span> Авто-ответ</div>
+            <div class="reply-text" id="replyText">—</div>
+          </div>
+
+          <div class="result-meta" id="resultMeta"></div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</main>
+
+<!-- METRICS -->
+<section class="metrics">
+  <div class="wrap">
+    <div class="section-head">
+      <h2>Метрики обращений</h2>
+      <div style="display:flex; align-items:center; gap:14px;">
+        <span class="demo-tag" id="demoTag"><span class="dot" style="background:var(--amber);"></span> демо-данные (сервер недоступен)</span>
+        <span class="updated" id="metricsUpdated"></span>
+      </div>
+    </div>
+
+    <div class="stat-row">
+      <div class="stat accent"><div class="num" id="statTotal">—</div><div class="lbl">Всего обращений</div></div>
+      <div class="stat"><div class="num" id="statHigh">—</div><div class="lbl">Высокий приоритет</div></div>
+      <div class="stat"><div class="num" id="statPositive">—</div><div class="lbl">Позитивных</div></div>
+      <div class="stat warn"><div class="num" id="statFailures">—</div><div class="lbl">Сбоев AI</div></div>
+    </div>
+
+    <div class="bars-grid">
+      <div class="card"><div class="pad">
+        <p class="card-title" style="margin-bottom:14px;">Тональность</p>
+        <div id="barsSentiment"></div>
+      </div></div>
+      <div class="card"><div class="pad">
+        <p class="card-title" style="margin-bottom:14px;">Категории</p>
+        <div id="barsCategory"></div>
+      </div></div>
+      <div class="card"><div class="pad">
+        <p class="card-title" style="margin-bottom:14px;">Приоритет</p>
+        <div id="barsPriority"></div>
+      </div></div>
+    </div>
+
+    <div class="card"><div class="pad">
+      <p class="card-title" style="margin-bottom:16px;">Последние обращения</p>
+      <div class="table-wrap">
+        <table class="subs">
+          <thead><tr><th>Имя</th><th>Дата</th><th>Тональность</th><th>Категория</th><th>Превью</th></tr></thead>
+          <tbody id="subsBody"></tbody>
+        </table>
+      </div>
+    </div></div>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <span>Backend Portfolio · сервис обратной связи с AI-анализом</span>
+    <span>API: <code class="inline">POST /api/contact</code> · <code class="inline">GET /api/metrics</code> · <code class="inline">GET /api/health</code></span>
+  </div>
+</footer>
+
+<script>
+(function () {
+  "use strict";
+
+  var API_BASE = ""; // тот же origin
+
+  // ---------- helpers ----------
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) {
+    return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+    });
+  }
+  function fetchTimeout(url, opts, ms) {
+    opts = opts || {};
+    var ctrl = new AbortController();
+    var t = setTimeout(function () { ctrl.abort(); }, ms);
+    opts.signal = ctrl.signal;
+    return fetch(url, opts).finally(function () { clearTimeout(t); });
+  }
+
+  var SENTIMENT = {
+    positive: { em: "🙂", label: "Positive", cls: "positive" },
+    negative: { em: "😡", label: "Negative", cls: "negative" },
+    neutral:  { em: "😐", label: "Neutral",  cls: "neutral" },
+    unknown:  { em: "❔", label: "Unknown",  cls: "neutral" }
+  };
+  var PRIORITY = { low: "prio-low", normal: "prio-normal", high: "prio-high" };
+  var CAT_RU = {
+    Complaint: "Жалоба", Question: "Вопрос", Praise: "Похвала", Spam: "Спам",
+    Business: "Бизнес", Employment: "Найм", unknown: "Не определено"
+  };
+
+  // ---------- example scenarios ----------
+  var EXAMPLES = [
+    { em: "😡", label: "Жалоба",           comment: "Я крайне недоволен качеством услуги, третий день не могу дозвониться в поддержку." },
+    { em: "😍", label: "Похвала",          comment: "Очень понравился ваш проект, всё работает быстро и удобно, спасибо!" },
+    { em: "💼", label: "Бизнес",           comment: "Здравствуйте! Хотим предложить сотрудничество по разработке нашего сервиса." },
+    { em: "💻", label: "Вакансия",         comment: "Ищем backend-разработчика к нам в команду, готовы обсудить условия." },
+    { em: "❓", label: "Вопрос",           comment: "Подскажите, поддерживаете ли вы интеграцию через REST API?" },
+    { em: "🚀", label: "Заказ разработки", comment: "Хочу заказать разработку MVP, бюджет и сроки готов обсудить." },
+    { em: "🗑️", label: "Спам",            comment: "СРОЧНО!!! Заработок 300000 в день, переходи по ссылке пока не поздно!!!" }
+  ];
+  var DEMO_NAMES = ["Иван Петров", "Мария Соколова", "Алексей Кузнецов", "Ольга Новикова", "Дмитрий Орлов"];
+  var DEMO_PHONES = ["+79161234567", "+79261112233", "+79031234455"];
+  function pick(a) { return a[Math.floor(Math.random() * a.length)]; }
+
+  (function buildExamples() {
+    var box = $("examples");
+    EXAMPLES.forEach(function (ex) {
+      var b = document.createElement("button");
+      b.type = "button";
+      b.className = "ex-btn";
+      b.innerHTML = '<span class="em">' + ex.em + '</span>' + esc(ex.label);
+      b.addEventListener("click", function () {
+        var nm = pick(DEMO_NAMES);
+        $("name").value = nm;
+        $("phone").value = pick(DEMO_PHONES);
+        $("email").value = nm.split(" ")[0].toLowerCase()
+          .replace(/[^a-z]/g, "").replace(/[а-яё]/g, "") || "user";
+        // transliterate simple
+        $("email").value = translit(nm.split(" ")[0]) + "@example.com";
+        $("comment").value = ex.comment;
+        clearAllErrors();
+        $("comment").focus();
+      });
+      box.appendChild(b);
+    });
+  })();
+
+  function translit(s) {
+    var map = { а:"a",б:"b",в:"v",г:"g",д:"d",е:"e",ё:"e",ж:"zh",з:"z",и:"i",й:"y",к:"k",л:"l",м:"m",н:"n",о:"o",п:"p",р:"r",с:"s",т:"t",у:"u",ф:"f",х:"h",ц:"c",ч:"ch",ш:"sh",щ:"sch",ъ:"",ы:"y",ь:"",э:"e",ю:"yu",я:"ya" };
+    return String(s).toLowerCase().split("").map(function (c) { return map[c] != null ? map[c] : c; }).join("").replace(/[^a-z0-9]/g, "") || "user";
+  }
+
+  // ---------- validation ----------
+  function setError(field, msg) {
+    var wrap = document.querySelector('[data-field="' + field + '"]');
+    if (!wrap) return;
+    if (msg) { wrap.classList.add("invalid"); $("err-" + field).textContent = msg; }
+    else { wrap.classList.remove("invalid"); $("err-" + field).textContent = ""; }
+  }
+  function clearAllErrors() { ["name", "phone", "email", "comment"].forEach(function (f) { setError(f, ""); }); }
+
+  function validateClient(data) {
+    var ok = true;
+    clearAllErrors();
+    if (!data.name.trim()) { setError("name", "Укажите имя"); ok = false; }
+    if (!data.email.trim()) { setError("email", "Укажите email"); ok = false; }
+    else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(data.email.trim())) { setError("email", "Неверный формат email"); ok = false; }
+    if (!data.comment.trim()) { setError("comment", "Напишите комментарий"); ok = false; }
+    return ok;
+  }
+
+  // ---------- notes / loading ----------
+  var waitTimer = null;
+  function setLoading(on) {
+    var btn = $("submitBtn");
+    btn.disabled = on;
+    btn.classList.toggle("loading", on);
+    $("submitText").textContent = on ? "Отправка…" : "Отправить обращение";
+    $("errNote").classList.remove("show");
+    if (on) {
+      waitTimer = setTimeout(function () { $("waitNote").classList.add("show"); }, 4000);
+    } else {
+      clearTimeout(waitTimer);
+      $("waitNote").classList.remove("show");
+    }
+  }
+  function showFormError(msg) {
+    $("errNoteText").textContent = msg;
+    $("errNote").classList.add("show");
+  }
+
+  // ---------- render AI result ----------
+  function renderResult(ai, aiAvailable, emailSent, isDemo) {
+    $("resultEmpty").style.display = "none";
+    var s = SENTIMENT[ai.sentiment] || SENTIMENT.unknown;
+    $("sentimentEm").textContent = s.em;
+    $("sentimentLabel").textContent = s.label;
+
+    var pb = $("priorityBadge");
+    pb.className = "badge " + (PRIORITY[ai.priority] || "prio-normal");
+    pb.textContent = ai.priority || "normal";
+
+    $("categoryBadge").textContent = (CAT_RU[ai.category] || ai.category || "—") +
+      (ai.category && CAT_RU[ai.category] ? "" : "");
+    $("replyText").textContent = ai.reply || "—";
+
+    $("fallbackBanner").classList.toggle("show", aiAvailable === false);
+
+    var meta = [];
+    meta.push('<span class="' + (emailSent ? "ok" : "no") + '">' + (emailSent ? "✓ уведомление отправлено" : "✕ email не отправлен") + '</span>');
+    meta.push('<span class="' + (aiAvailable !== false ? "ok" : "no") + '">' + (aiAvailable !== false ? "✓ AI-анализ" : "⚠ fallback-ответ") + '</span>');
+    if (isDemo) meta.push('<span style="color:var(--amber)">⚑ демо-режим (сервер недоступен)</span>');
+    $("resultMeta").innerHTML = meta.join("");
+
+    var r = $("result");
+    r.classList.remove("show");
+    void r.offsetWidth;
+    r.classList.add("show");
+  }
+
+  // ---------- local demo AI (когда бэкенд недоступен в превью) ----------
+  function localAnalyze(comment) {
+    var c = comment.toLowerCase();
+    var has = function (arr) { return arr.some(function (w) { return c.indexOf(w) >= 0; }); };
+    var sentiment = "neutral", category = "Question", priority = "normal";
+
+    if (has(["!!!", "срочно", "заработок", "переходи по ссылке", "300000"])) {
+      sentiment = "negative"; category = "Spam"; priority = "low";
+    } else if (has(["недоволен", "не могу дозвон", "жалоб", "ужасно", "плохо"])) {
+      sentiment = "negative"; category = "Complaint"; priority = "high";
+    } else if (has(["понравил", "спасибо", "отлично", "быстро и удобно", "супер"])) {
+      sentiment = "positive"; category = "Praise"; priority = "low";
+    } else if (has(["сотрудничеств", "предложить", "партн"])) {
+      sentiment = "positive"; category = "Business"; priority = "normal";
+    } else if (has(["разработчик", "ваканс", "команду", "найм"])) {
+      sentiment = "neutral"; category = "Employment"; priority = "normal";
+    } else if (has(["заказать", "mvp", "бюджет", "разработку"])) {
+      sentiment = "positive"; category = "Business"; priority = "high";
+    } else if (has(["api", "интеграц", "поддерживаете", "подскажите", "?"])) {
+      sentiment = "neutral"; category = "Question"; priority = "normal";
+    }
+
+    var replies = {
+      Complaint: "Приносим извинения за неудобства. Мы уже разбираемся в ситуации и свяжемся с вами в приоритетном порядке.",
+      Praise: "Спасибо за тёплые слова! Нам очень приятно, рады, что сервис оказался полезным.",
+      Business: "Благодарим за предложение! Передали его ответственному менеджеру, скоро вернёмся с деталями.",
+      Employment: "Спасибо за интерес к вакансии — отправили ваше обращение в HR, скоро ответим.",
+      Question: "Спасибо за вопрос! Да, разберём ваш запрос и вернёмся с подробным ответом в ближайшее время.",
+      Spam: "Обращение отмечено как нежелательное и не будет обработано.",
+      unknown: "Спасибо за обращение! Мы свяжемся с вами в ближайшее время."
+    };
+    return { sentiment: sentiment, category: category, priority: priority, reply: replies[category] || replies.unknown };
+  }
+
+  // ---------- submit ----------
+  $("form").addEventListener("submit", function (e) {
+    e.preventDefault();
+    var data = {
+      name: $("name").value,
+      phone: $("phone").value,
+      email: $("email").value,
+      comment: $("comment").value
+    };
+    if (!validateClient(data)) return;
+
+    setLoading(true);
+    fetchTimeout(API_BASE + "/api/contact", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        name: data.name.trim(), phone: data.phone.trim(),
+        email: data.email.trim(), comment: data.comment.trim()
+      })
+    }, 65000)
+    .then(function (res) {
+      return res.json().catch(function () { return {}; }).then(function (body) {
+        return { status: res.status, ok: res.ok, body: body };
+      });
+    })
+    .then(function (r) {
+      setLoading(false);
+      if (r.ok && r.body && r.body.ai) {
+        renderResult(r.body.ai, r.body.ai_available, r.body.email_sent, false);
+        loadMetrics();
+      } else if (r.status === 422) {
+        handle422(r.body);
+      } else if (r.status === 429) {
+        var n = (r.body && r.body.retry_after) || 30;
+        showFormError("Слишком много обращений. Попробуйте через " + n + " сек.");
+      } else if (r.status >= 500) {
+        showFormError("Что-то пошло не так, попробуйте позже.");
+      } else {
+        // Эндпоинта нет / неожиданный ответ (404/405 на статик-хостинге,
+        // тело без .ai) — показываем демо-анализ, чтобы цикл был виден.
+        demoSubmit(data);
+      }
+    })
+    .catch(function (err) {
+      setLoading(false);
+      // Сервер недоступен (превью / оффлайн) — показываем демо-анализ.
+      demoSubmit(data);
+    });
+  });
+
+  function demoSubmit(data) {
+    var ai = localAnalyze(data.comment);
+    renderResult(ai, true, false, true);
+    pushDemoSubmission(data, ai);
+  }
+
+  function handle422(body) {
+    var shown = false;
+    if (body && Array.isArray(body.detail)) {
+      body.detail.forEach(function (d) {
+        var field = (d.loc || [])[1];
+        if (field && document.querySelector('[data-field="' + field + '"]')) {
+          setError(field, d.msg || "Некорректное значение");
+          shown = true;
+        }
+      });
+    }
+    if (!shown) showFormError("Проверьте правильность заполнения полей.");
+  }
+
+  // ---------- health ----------
+  function loadHealth() {
+    fetchTimeout(API_BASE + "/api/health", {}, 8000)
+      .then(function (r) { return r.json(); })
+      .then(function (h) {
+        var el = $("status");
+        el.className = "status up";
+        $("statusText").textContent = "Сервис online";
+        var meta = [];
+        if (h.ai) meta.push("AI: " + h.ai);
+        if (h.uptime_seconds != null) meta.push("uptime " + fmtUptime(h.uptime_seconds));
+        $("statusMeta").textContent = meta.length ? "· " + meta.join(" · ") : "";
+      })
+      .catch(function () {
+        var el = $("status");
+        el.className = "status down";
+        $("statusText").textContent = "Сервис недоступен";
+        $("statusMeta").textContent = "· демо-режим";
+      });
+  }
+  function fmtUptime(s) {
+    s = Math.floor(s);
+    if (s < 60) return s + "с";
+    if (s < 3600) return Math.floor(s / 60) + "м";
+    return Math.floor(s / 3600) + "ч " + Math.floor((s % 3600) / 60) + "м";
+  }
+
+  // ---------- metrics ----------
+  var DEMO_METRICS = {
+    total: 42,
+    by_sentiment: { positive: 20, negative: 8, neutral: 14 },
+    by_category: { Complaint: 5, Question: 10, Praise: 12, Spam: 3, Business: 8, Employment: 4 },
+    by_priority: { low: 15, normal: 20, high: 7 },
+    ai_failures: 2,
+    last_submissions: [
+      { name: "Мария", created_at: "2026-07-22T10:42:00Z", sentiment: "positive", category: "Praise", comment_preview: "Очень понравился проект, всё работает быстро…" },
+      { name: "Дмитрий", created_at: "2026-07-22T10:15:00Z", sentiment: "negative", category: "Complaint", comment_preview: "Третий день не могу дозвониться в поддержку…" },
+      { name: "Ольга", created_at: "2026-07-22T09:58:00Z", sentiment: "neutral", category: "Question", comment_preview: "Поддерживаете ли вы интеграцию через REST API?" },
+      { name: "Алексей", created_at: "2026-07-22T09:30:00Z", sentiment: "positive", category: "Business", comment_preview: "Хотим предложить сотрудничество по разработке…" },
+      { name: "Иван", created_at: "2026-07-22T09:05:00Z", sentiment: "neutral", category: "Employment", comment_preview: "Ищем backend-разработчика к нам в команду…" }
+    ]
+  };
+  var demoMetrics = null; // локально мутируемая копия для превью
+
+  function loadMetrics() {
+    fetchTimeout(API_BASE + "/api/metrics", {}, 12000)
+      .then(function (r) { return r.json(); })
+      .then(function (m) { renderMetrics(m, false); })
+      .catch(function () {
+        if (!demoMetrics) demoMetrics = JSON.parse(JSON.stringify(DEMO_METRICS));
+        renderMetrics(demoMetrics, true);
+      });
+  }
+
+  function pushDemoSubmission(data, ai) {
+    // обновляем демо-метрики после «отправки» в оффлайн-режиме
+    if (!demoMetrics) demoMetrics = JSON.parse(JSON.stringify(DEMO_METRICS));
+    demoMetrics.total += 1;
+    demoMetrics.by_sentiment[ai.sentiment] = (demoMetrics.by_sentiment[ai.sentiment] || 0) + 1;
+    demoMetrics.by_category[ai.category] = (demoMetrics.by_category[ai.category] || 0) + 1;
+    demoMetrics.by_priority[ai.priority] = (demoMetrics.by_priority[ai.priority] || 0) + 1;
+    demoMetrics.last_submissions.unshift({
+      name: (data.name || "Гость").split(" ")[0],
+      created_at: new Date().toISOString(),
+      sentiment: ai.sentiment, category: ai.category,
+      comment_preview: data.comment.slice(0, 60) + (data.comment.length > 60 ? "…" : "")
+    });
+    demoMetrics.last_submissions = demoMetrics.last_submissions.slice(0, 6);
+    renderMetrics(demoMetrics, true);
+  }
+
+  function renderMetrics(m, isDemo) {
+    $("demoTag").classList.toggle("show", !!isDemo);
+    $("statTotal").textContent = m.total != null ? m.total : "—";
+    $("statHigh").textContent = (m.by_priority && m.by_priority.high != null) ? m.by_priority.high : "—";
+    $("statPositive").textContent = (m.by_sentiment && m.by_sentiment.positive != null) ? m.by_sentiment.positive : "—";
+    $("statFailures").textContent = m.ai_failures != null ? m.ai_failures : "—";
+
+    renderBars($("barsSentiment"), m.by_sentiment, ["positive", "negative", "neutral"],
+      { positive: "Позитив", negative: "Негатив", neutral: "Нейтрал" }, true);
+    renderBars($("barsCategory"), m.by_category,
+      ["Complaint", "Question", "Praise", "Spam", "Business", "Employment"], CAT_RU, false);
+    renderBars($("barsPriority"), m.by_priority, ["high", "normal", "low"],
+      { high: "Высокий", normal: "Обычный", low: "Низкий" }, true);
+
+    renderSubs(m.last_submissions || []);
+
+    var d = new Date();
+    $("metricsUpdated").textContent = "обновлено " +
+      ("0" + d.getHours()).slice(-2) + ":" + ("0" + d.getMinutes()).slice(-2) + ":" + ("0" + d.getSeconds()).slice(-2);
+  }
+
+  function renderBars(container, obj, order, labels, colored) {
+    obj = obj || {};
+    var max = 0;
+    order.forEach(function (k) { max = Math.max(max, obj[k] || 0); });
+    max = max || 1;
+    container.innerHTML = order.map(function (k) {
+      var v = obj[k] || 0;
+      var pct = Math.round((v / max) * 100);
+      var cls = colored ? (" " + k) : "";
+      return '<div class="bar-row">' +
+        '<span class="bl">' + esc(labels[k] || k) + '</span>' +
+        '<span class="bar-track"><span class="bar-fill' + cls + '" style="width:' + pct + '%"></span></span>' +
+        '<span class="bv">' + v + '</span>' +
+      '</div>';
+    }).join("");
+  }
+
+  function renderSubs(list) {
+    var body = $("subsBody");
+    if (!list.length) {
+      body.innerHTML = '<tr><td class="empty" colspan="5" style="color:var(--fg-faint); text-align:center; padding:24px;">Пока нет обращений</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(function (s) {
+      var sm = SENTIMENT[s.sentiment] || SENTIMENT.unknown;
+      return '<tr>' +
+        '<td class="name" data-label="Имя">' + esc(s.name || "—") + '</td>' +
+        '<td class="date" data-label="Дата">' + fmtDate(s.created_at) + '</td>' +
+        '<td data-label="Тональность"><span class="sent-pill">' + sm.em + " " + esc(sm.label) + '</span></td>' +
+        '<td data-label="Категория"><span class="badge cat" style="font-size:12px; padding:3px 9px;">' + esc(CAT_RU[s.category] || s.category || "—") + '</span></td>' +
+        '<td class="prev" data-label="Превью">' + esc(s.comment_preview || "") + '</td>' +
+      '</tr>';
+    }).join("");
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return "—";
+    var d = new Date(iso);
+    if (isNaN(d)) return esc(iso);
+    var dd = ("0" + d.getDate()).slice(-2), mm = ("0" + (d.getMonth() + 1)).slice(-2);
+    var hh = ("0" + d.getHours()).slice(-2), mi = ("0" + d.getMinutes()).slice(-2);
+    return dd + "." + mm + " " + hh + ":" + mi;
+  }
+
+  // ---------- init ----------
+  loadHealth();
+  loadMetrics();
+})();
+</script>
+</body>
+</html>
